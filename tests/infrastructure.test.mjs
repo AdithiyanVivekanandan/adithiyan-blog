@@ -55,20 +55,28 @@ test("rss.xml is valid RSS 2.0 using the configured site URL", () => {
   }
 });
 
-test("rss.xml lists the published article with its canonical link", () => {
+test("rss.xml lists the published articles with their canonical links", () => {
   const xml = readDist("rss.xml");
   const items = xml.match(/<item>/g) ?? [];
-  assert.equal(items.length, 1, "one published article means one feed item");
-  assert.ok(
-    xml.includes(
-      `<link>${SITE}/articles/understanding-windows-executables/</link>`,
-    ),
-    "item links the canonical article URL",
-  );
+  assert.equal(items.length, 2, "two published articles mean two feed items");
+  for (const slug of [
+    "understanding-windows-executables",
+    "windows-createfilew-native-trace",
+  ]) {
+    assert.ok(
+      xml.includes(`<link>${SITE}/articles/${slug}/</link>`),
+      `feed links ${slug} with its canonical URL`,
+    );
+  }
   assert.match(
     xml,
     /<pubDate>Sat, 17 Oct 2026 20:00:00 GMT<\/pubDate>/,
-    "item carries the publication date",
+    "the earlier article carries its publication date",
+  );
+  assert.match(
+    xml,
+    /<pubDate>Wed, 28 Oct 2026 00:00:00 GMT<\/pubDate>/,
+    "the second article carries its publication date",
   );
   assert.ok(xml.includes("<lastBuildDate>"), "channel freshness present");
   assert.ok(!xml.includes("2099"), "future-dated year must not appear");
@@ -90,6 +98,7 @@ test("sitemap.xml lists exactly the public routes", () => {
     `${SITE}/archive/`,
     `${SITE}/articles/`,
     `${SITE}/articles/understanding-windows-executables/`,
+    `${SITE}/articles/windows-createfilew-native-trace/`,
     `${SITE}/colophon/`,
     `${SITE}/topics/`,
     `${SITE}/topics/reverse-engineering/`,
@@ -115,12 +124,16 @@ test("sitemap.xml lists exactly the public routes", () => {
   );
   assert.equal(
     lastmods.length,
-    7,
+    8,
     "collection and article entries carry a date",
   );
   assert.ok(
-    lastmods.every((value) => value === "2026-10-17"),
-    "every lastmod reflects the newest publication date",
+    lastmods.every((value) => value === "2026-10-17" || value === "2026-10-28"),
+    "every lastmod reflects one of the publication dates",
+  );
+  assert.ok(
+    lastmods.includes("2026-10-28"),
+    "the second article's publication date is represented",
   );
 });
 

@@ -256,7 +256,11 @@ test("the isolated build never touches the production dist", () => {
   const entries = readdirSync(join(distDir, "articles"));
   assert.deepEqual(
     entries.sort(),
-    ["index.html", "understanding-windows-executables"],
+    [
+      "index.html",
+      "understanding-windows-executables",
+      "windows-createfilew-native-trace",
+    ],
     "production articles/ lists exactly the published article routes",
   );
 });
@@ -268,9 +272,14 @@ test("articles index lists the published article newest-first", () => {
     "article card present in the index",
   );
   assert.ok(
+    html.indexOf('href="/articles/windows-createfilew-native-trace/"') <
+      html.indexOf('href="/articles/understanding-windows-executables/"'),
+    "the newest article is listed first",
+  );
+  assert.ok(
     html.indexOf('href="/articles/understanding-windows-executables/"') <
       html.indexOf('href="/articles/temp-integration-published-note/"'),
-    "the newest article is listed first",
+    "the remaining articles follow newest-first",
   );
   assert.ok(
     !html.includes("No articles have been published yet."),
@@ -522,11 +531,15 @@ test("pager and related sections render once two articles are published", () => 
   );
 });
 
-test("RSS feed contains both published articles with stable links and dates", () => {
+test("RSS feed contains all published articles with stable links and dates", () => {
   const xml = readBuilt("rss.xml");
-  assert.equal((xml.match(/<item>/g) ?? []).length, 2);
+  assert.equal((xml.match(/<item>/g) ?? []).length, 3);
   assert.ok(xml.includes("<pubDate>"), "items carry publication dates");
-  for (const slug of [SLUG, "understanding-windows-executables"]) {
+  for (const slug of [
+    SLUG,
+    "understanding-windows-executables",
+    "windows-createfilew-native-trace",
+  ]) {
     assert.ok(
       xml.includes(`<link>${SITE}/articles/${slug}/</link>`),
       `feed lists ${slug} with its canonical URL`,
@@ -541,7 +554,11 @@ test("RSS feed contains both published articles with stable links and dates", ()
 test("sitemap lists the article routes, lastmod and the non-empty topics", () => {
   const xml = readBuilt("sitemap.xml");
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  for (const slug of [SLUG, "understanding-windows-executables"]) {
+  for (const slug of [
+    SLUG,
+    "understanding-windows-executables",
+    "windows-createfilew-native-trace",
+  ]) {
     assert.ok(
       locs.includes(`${SITE}/articles/${slug}/`),
       `article route ${slug} in the sitemap`,
@@ -588,9 +605,14 @@ test("homepage switches to populated layout: featured, recent and lead region", 
   const html = readBuilt("index.html");
   assert.ok(html.includes("Featured"), "featured section present");
   assert.ok(
+    html.indexOf('href="/articles/windows-createfilew-native-trace/"') <
+      html.indexOf('href="/articles/understanding-windows-executables/"'),
+    "the newest article is featured with the older one following",
+  );
+  assert.ok(
     html.indexOf('href="/articles/understanding-windows-executables/"') <
       html.indexOf('href="/articles/temp-integration-published-note/"'),
-    "the newest article is featured with the older one following",
+    "the older published article still precedes the fixture",
   );
   assert.ok(html.includes("territory--lead"), "lead region exists");
   assert.equal(
@@ -617,7 +639,7 @@ test("homepage switches to populated layout: featured, recent and lead region", 
   );
   assert.deepEqual(
     texts.sort(),
-    ["1 field note", "1 field note", "2 field notes"],
+    ["1 field note", "2 field notes", "3 field notes"],
     "count links read like sentences with correct plural grammar",
   );
   assert.ok(
@@ -699,16 +721,20 @@ test("search index exposes exactly the published articles, newest first", () => 
   const payload = JSON.parse(readBuilt("search-index.json"));
   assert.deepEqual(
     payload.articles.map((entry) => entry.slug),
-    ["understanding-windows-executables", SLUG],
-    "both published articles in newest-first order",
+    [
+      "windows-createfilew-native-trace",
+      "understanding-windows-executables",
+      SLUG,
+    ],
+    "all published articles in newest-first order",
   );
-  const real = payload.articles[0];
+  const real = payload.articles[1];
   assert.equal(
     real.title,
     "Windows Executable Analysis: PE Format and Runtime",
   );
   assert.equal(real.date, "2026-10-17");
-  const fixture = payload.articles[1];
+  const fixture = payload.articles[2];
   assert.equal(fixture.title, TITLE);
   assert.deepEqual(fixture.topics, [
     topicLabel("systems-tooling"),

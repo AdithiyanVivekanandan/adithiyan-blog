@@ -37,11 +37,14 @@ test("search index endpoint publishes valid JSON using published content only", 
   assert.ok(Array.isArray(payload.articles), "index exposes an articles array");
   assert.equal(
     payload.articles.length,
-    1,
-    "exactly the published article appears in the index",
+    2,
+    "exactly the two published articles appear in the index",
   );
-  const [entry] = payload.articles;
-  assert.equal(entry.slug, "understanding-windows-executables");
+  const bySlug = new Map(
+    payload.articles.map((candidate) => [candidate.slug, candidate]),
+  );
+  const entry = bySlug.get("understanding-windows-executables");
+  assert.ok(entry, "the PE walkthrough is indexed");
   assert.equal(
     entry.title,
     "Windows Executable Analysis: PE Format and Runtime",
@@ -51,6 +54,17 @@ test("search index endpoint publishes valid JSON using published content only", 
     topicLabel("systems-tooling"),
   ]);
   assert.equal(entry.date, "2026-10-17");
+  const trace = bySlug.get("windows-createfilew-native-trace");
+  assert.ok(trace, "the CreateFileW investigation is indexed");
+  assert.equal(
+    trace.title,
+    "Windows APIs Beyond the Documentation: Tracing CreateFileW to the Native Interface",
+  );
+  assert.deepEqual(trace.topics, [
+    topicLabel("reverse-engineering"),
+    topicLabel("systems-tooling"),
+  ]);
+  assert.equal(trace.date, "2026-10-28");
   assert.ok(
     !payload.articles.some(
       (candidate) =>

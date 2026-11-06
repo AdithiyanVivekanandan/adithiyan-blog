@@ -96,8 +96,12 @@ test("article detail routes exist only for published articles", () => {
   const routes = entries.map((entry) => entry.name).sort();
   assert.deepEqual(
     routes,
-    ["index.html", "understanding-windows-executables"],
-    "articles/ contains the index and exactly the published article",
+    [
+      "index.html",
+      "understanding-windows-executables",
+      "windows-createfilew-native-trace",
+    ],
+    "articles/ contains the index and exactly the published article routes",
   );
   assert.ok(
     !existsSync(
